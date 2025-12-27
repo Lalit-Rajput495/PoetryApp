@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Poet's Desk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+  --bg1:#2563eb;
+  --bg2:#6366f1;
+  --card:rgba(255,255,255,.15);
+  --text:#ffffff;
+}
+body.light{
+  --bg1:#f8fafc;
+  --bg2:#e5e7eb;
+  --card:#ffffff;
+  --text:#020617;
+}
+body{
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2));
+  color:var(--text);
+  transition:.3s;
+}
+.page{
+  display:none;
+  min-height:100vh;
+  align-items:center;
+  justify-content:center;
+}
+.card{
+  width:90%;
+  max-width:420px;
+  background:var(--card);
+  padding:25px;
+  border-radius:20px;
+  text-align:center;
+  box-shadow:0 20px 40px rgba(0,0,0,.25);
+}
+button{
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  border:none;
+  border-radius:30px;
+  font-size:16px;
+  cursor:pointer;
+}
+.primary{background:#f472b6;color:#3b0764;font-weight:bold;}
+.secondary{background:rgba(255,255,255,.25);color:var(--text);}
+input,textarea{
+  width:100%;
+  padding:12px;
+  margin:8px 0;
+  border:none;
+  border-radius:12px;
+}
+textarea{height:160px}
+.poem{
+  background:rgba(0,0,0,.25);
+  padding:12px;
+  border-radius:12px;
+  margin:10px 0;
+  text-align:left;
+}
+.small{font-size:13px;opacity:.85;cursor:pointer}
+.themeBtn{
+  position:fixed;
+  top:15px;
+  right:15px;
+  width:50px;
+  height:50px;
+  border-radius:50%;
+  font-size:20px;
+}
+</style>
+</head>
+
+<body>
+
+<button class="themeBtn" onclick="toggleTheme()">🌙</button>
+
+<!-- LOGIN -->
+<div id="login" class="page">
+<div class="card">
+<h2>🔐 Login</h2>
+<input id="luser" placeholder="Username">
+<input id="lpass" type="password" placeholder="Password">
+<button class="primary" onclick="login()">Login</button>
+<p class="small" onclick="show('forgot')">❓ Forgot Password?</p>
+<p class="small" onclick="show('signup')">➕ Create Account</p>
+</div>
+</div>
+
+<!-- SIGNUP -->
+<div id="signup" class="page">
+<div class="card">
+<h2>🆕 Signup</h2>
+<input id="suser" placeholder="Username">
+<input id="spass" type="password" placeholder="Password">
+<button class="primary" onclick="signup()">Create</button>
+<button class="secondary" onclick="show('login')">Back</button>
+</div>
+</div>
+
+<!-- FORGOT -->
+<div id="forgot" class="page">
+<div class="card">
+<h2>🔑 Forgot Password</h2>
+<input id="fuser" placeholder="Username">
+<button class="primary" onclick="recover()">Recover Password</button>
+<p id="recoverResult" class="small"></p>
+<button class="secondary" onclick="show('login')">Back</button>
+</div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="page">
+<div class="card">
+<h1>✍ Poet's Desk</h1>
+<p class="small">Kahani • Shayari • Poetry Writer</p>
+<button class="primary" onclick="show('create')">➕ Create New Story</button>
+<button class="secondary" onclick="show('search')">🔍 Search Stories</button>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+</div>
+
+<!-- CREATE -->
+<div id="create" class="page">
+<div class="card">
+<h2>📝 Write Story</h2>
+<input id="title" placeholder="Title">
+<textarea id="content" placeholder="Write here..."></textarea>
+<button class="primary" onclick="savePoem()">Save</button>
+<button class="secondary" onclick="show('home')">Back</button>
+</div>
+</div>
+
+<!-- SEARCH -->
+<div id="search" class="page">
+<div class="card">
+<h2>🔍 Your Stories</h2>
+<input id="searchInput" placeholder="Search..." onkeyup="loadPoems()">
+<div id="list"></div>
+<button class="secondary" onclick="show('home')">Back</button>
+</div>
+</div>
+
+<script>
+let currentUser=null,editIndex=null;
+
+/* Theme */
+if(localStorage.getItem("theme")==="light"){
+  document.body.classList.add("light");
+}
+function toggleTheme(){
+  document.body.classList.toggle("light");
+  localStorage.setItem("theme",
+    document.body.classList.contains("light")?"light":"dark");
+}
+
+/* Navigation */
+function show(id){
+ document.querySelectorAll('.page').forEach(p=>p.style.display="none");
+ document.getElementById(id).style.display="flex";
+}
+show("login");
+
+/* Storage */
+function users(){return JSON.parse(localStorage.getItem("users"))||{}}
+function saveUsers(u){localStorage.setItem("users",JSON.stringify(u))}
+
+/* Signup */
+function signup(){
+ let u=users();
+ if(u[suser.value]) return alert("User exists");
+ u[suser.value]={password:spass.value,poems:[]};
+ saveUsers(u);
+ alert("Account created");
+ show("login");
+}
+
+/* Login */
+function login(){
+ let u=users();
+ if(!u[luser.value]||u[luser.value].password!==lpass.value)
+   return alert("Wrong login");
+ currentUser=luser.value;
+ show("home");
+}
+
+/* Forgot */
+function recover(){
+ let u=users();
+ recoverResult.innerText=u[fuser.value]
+   ?"Your Password: "+u[fuser.value].password
+   :"User not found";
+}
+
+/* Logout */
+function logout(){
+ currentUser=null;
+ show("login");
+}
+
+/* Save */
+function savePoem(){
+ let u=users();
+ let poem={title:title.value,content:content.value};
+ if(editIndex!=null){u[currentUser].poems[editIndex]=poem;editIndex=null;}
+ else u[currentUser].poems.push(poem);
+ saveUsers(u);
+ title.value="";content.value="";
+ show("home");
+}
+
+/* Load */
+function loadPoems(){
+ let u=users();
+ let q=searchInput.value.toLowerCase();
+ list.innerHTML="";
+ u[currentUser].poems.forEach((p,i)=>{
+   if(p.title.toLowerCase().includes(q)||p.content.toLowerCase().includes(q)){
+     list.innerHTML+=`
+     <div class="poem">
+       <b>${p.title}</b>
+       <p class="small">${p.content.substring(0,80)}...</p>
+       <button onclick="editPoem(${i})">✏ Edit</button>
+       <button onclick="deletePoem(${i})">🗑 Delete</button>
+       <button onclick="exportPDF(${i})">📄 Export PDF</button>
+     </div>`;
+   }
+ });
+}
+
+/* Edit/Delete */
+function editPoem(i){
+ let p=users()[currentUser].poems[i];
+ title.value=p.title;
+ content.value=p.content;
+ editIndex=i;
+ show("create");
+}
+function deletePoem(i){
+ if(!confirm("Delete poem?"))return;
+ let u=users();
+ u[currentUser].poems.splice(i,1);
+ saveUsers(u);
+ loadPoems();
+}
+
+/* PDF */
+function exportPDF(i){
+ const {jsPDF}=window.jspdf;
+ let p=users()[currentUser].poems[i];
+ let pdf=new jsPDF();
+ pdf.setFontSize(18);
+ pdf.text(p.title,10,20);
+ pdf.setFontSize(12);
+ pdf.text(pdf.splitTextToSize(p.content,180),10,35);
+ pdf.save(p.title+".pdf");
+}
+</script>
+
+</body>
+</html>
